@@ -1,0 +1,51 @@
+# Используется только вместе с compose.yaml через tests/run.sh.
+services:
+  db:
+    environment:
+      POSTGRES_DB: booking_test
+      POSTGRES_USER: booking
+      POSTGRES_PASSWORD: replace-with-db-password
+    volumes: !reset []
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  calendar:
+    ports: !reset []
+
+  app:
+    ports: !reset []
+    env_file: !override
+      - .env.example
+    environment:
+      POSTGRES_DB: booking_test
+
+  tests:
+    build:
+      context: .
+      target: tests
+    depends_on:
+      app:
+        condition: service_healthy
+    env_file: .env.example
+    environment:
+      POSTGRES_DB: booking_test
+      BASE_URL: http://app:8000/api/v1
+      CALENDAR_STUB_URL: http://calendar:9000
+    volumes:
+      - ./tests:/build/tests:ro
+    command:
+      - python
+      - -m
+      - pytest
+      - -p
+      - tests.isolation
+      - -o
+      - asyncio_default_fixture_loop_scope=function
+      - -p
+      - no:cacheprovider
+      - -q
+      - tests
+
+networks:
+  default:
+    internal: true

@@ -27,6 +27,8 @@ tags:
     description: Брони
   - name: system
     description: Служебные операции
+  - name: equipment
+    description: Оборудование переговорок
 
 paths:
 
@@ -348,6 +350,194 @@ paths:
               schema:
                 $ref: "#/components/schemas/HealthResponse"
 
+  # Расширение «Оборудование переговорок».
+  /equipment:
+    get:
+      tags: [equipment]
+      operationId: listEquipment
+      summary: Получить каталог оборудования
+      responses:
+        "200":
+          description: Каталог в порядке возрастания идентификаторов
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+              example:
+                data:
+                  - {id: 1, name: "Проектор"}
+                  - {id: 2, name: "Доска"}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+    post:
+      tags: [equipment]
+      operationId: createEquipment
+      summary: Добавить оборудование в каталог
+      description: |
+        Доступно только администратору. Пробелы по краям названия удаляются.
+        Повторное название с учётом регистра возвращает 409 EQUIPMENT_NAME_TAKEN.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateEquipmentRequest"
+            example:
+              name: "Микрофон"
+      responses:
+        "201":
+          description: Оборудование добавлено в каталог
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Equipment"
+              example:
+                id: 5
+                name: "Микрофон"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+    get:
+      tags: [equipment]
+      operationId: listResourceEquipment
+      summary: Получить оборудование переговорки
+      responses:
+        "200":
+          description: Оборудование, назначенное переговорке
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentList"
+              example:
+                data:
+                  - {id: 1, name: "Проектор"}
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+    post:
+      tags: [equipment]
+      operationId: assignEquipment
+      summary: Назначить оборудование переговорке
+      description: |
+        Доступно только администратору. Повторное назначение того же оборудования
+        той же переговорке возвращает 409 EQUIPMENT_ALREADY_ASSIGNED.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignEquipmentRequest"
+            example:
+              equipment_id: 1
+      responses:
+        "201":
+          description: Оборудование назначено
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EquipmentAssignment"
+              example:
+                resource_id: 7
+                equipment_id: 1
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          description: Оборудование уже назначено этой переговорке
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+              example:
+                error:
+                  code: EQUIPMENT_ALREADY_ASSIGNED
+                  message: "Это оборудование уже назначено переговорке"
+                  details: []
+                  request_id: "7c9e6679-7425-40de-944b-e07fc1f90ae7"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /resources/{resource_id}/equipment/{equipment_id}:
+    parameters:
+      - $ref: "#/components/parameters/ResourceId"
+      - $ref: "#/components/parameters/EquipmentId"
+    delete:
+      tags: [equipment]
+      operationId: removeEquipment
+      summary: Снять оборудование с переговорки
+      description: Доступно только администратору. Позиция остаётся в каталоге.
+      responses:
+        "204":
+          description: Назначение удалено
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
+  /equipment/{equipment_id}/resources:
+    parameters:
+      - $ref: "#/components/parameters/EquipmentId"
+    get:
+      tags: [equipment]
+      operationId: listResourcesByEquipment
+      summary: Найти переговорки по оборудованию
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Offset"
+        - name: is_active
+          in: query
+          required: false
+          description: Фильтр по признаку активности. Без параметра возвращаются все.
+          schema:
+            type: [boolean, "null"]
+            default: null
+      responses:
+        "200":
+          description: Страница переговорок с указанным оборудованием
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResourceList"
+              example:
+                data:
+                  - id: 7
+                    name: "Утро"
+                    capacity: 8
+                    is_active: true
+                    created_at: "2026-09-01T10:00:00+03:00"
+                pagination:
+                  total: 1
+                  limit: 20
+                  offset: 0
+                  has_more: false
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "422":
+          $ref: "#/components/responses/ValidationFailed"
+
 components:
 
   securitySchemes:
@@ -387,6 +577,16 @@ components:
         type: integer
         format: int64
         minimum: 1
+
+    EquipmentId:
+      name: equipment_id
+      in: path
+      required: true
+      schema:
+        type: integer
+        format: int64
+        minimum: 1
+      example: 1
 
     BookingId:
       name: booking_id
@@ -647,6 +847,65 @@ components:
                 $ref: "#/components/schemas/ErrorDetail"
             request_id:
               type: string
+
+    CreateEquipmentRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+          pattern: '\S'
+      examples:
+        - name: "Микрофон"
+
+    AssignEquipmentRequest:
+      type: object
+      required: [equipment_id]
+      properties:
+        equipment_id:
+          type: integer
+          format: int64
+          minimum: 1
+      examples:
+        - equipment_id: 1
+
+    Equipment:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+      examples:
+        - id: 1
+          name: "Проектор"
+
+    EquipmentList:
+      type: object
+      required: [data]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/Equipment"
+
+    EquipmentAssignment:
+      type: object
+      required: [resource_id, equipment_id]
+      properties:
+        resource_id:
+          type: integer
+          format: int64
+        equipment_id:
+          type: integer
+          format: int64
+      examples:
+        - resource_id: 7
+          equipment_id: 1
 
   responses:
 

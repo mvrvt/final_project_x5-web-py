@@ -7,11 +7,6 @@ import pytest
 import pytest_asyncio
 
 
-def pytest_collection_modifyitems(items):
-    # Сценариям отказа нужен холодный кэш. Запасные ответы в кэш не попадают.
-    items.sort(key=lambda item: "calendar" not in item.fixturenames)
-
-
 @pytest_asyncio.fixture(autouse=True)
 async def test_db():
     if os.environ.get("POSTGRES_DB") != "booking_test":

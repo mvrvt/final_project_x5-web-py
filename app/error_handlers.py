@@ -67,6 +67,8 @@ async def handle_validation_error(
 ) -> JSONResponse:
     details = []
     for error in exc.errors():
+        if error["type"] == "json_invalid":
+            return make_error(400, "INVALID_REQUEST", "Некорректный JSON")
         field = ""
         for part in error["loc"][1:]:
             if isinstance(part, int):

@@ -47,6 +47,7 @@ class BookingRepository:
         query = select(func.count()).select_from(Booking).where(
             Booking.user_id == user_id,
             Booking.status.in_(ACTIVE_STATUSES),
+            Booking.ends_at > func.now(),
         )
         return await self.session.scalar(query)
 

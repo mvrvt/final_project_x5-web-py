@@ -1,4 +1,3 @@
-from collections.abc import AsyncIterator
 from typing import Annotated
 
 from fastapi import Depends, Request
@@ -18,14 +17,8 @@ from app.services.equipment import EquipmentService
 from app.services.resources import ResourceService
 
 
-async def get_auth_session() -> AsyncIterator[AsyncSession]:
-    # Чтение пользователя выполняется отдельно от транзакции бронирования.
-    async with SessionFactory() as session:
-        yield session
-
-
 def get_auth_service(
-    session: Annotated[AsyncSession, Depends(get_auth_session)],
+    session: Annotated[AsyncSession, Depends(get_session)],
 ) -> AuthService:
     return AuthService(UserRepository(session))
 
@@ -36,11 +29,13 @@ bearer_scheme = HTTPBearer(auto_error=False, scheme_name="bearerAuth")
 
 async def get_current_user(
     credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer_scheme)],
-    auth_service: AuthServiceDep,
 ) -> User:
     if credentials is None:
         raise AuthenticationError("Необходима аутентификация")
-    return await auth_service.authenticate(credentials.credentials)
+    # Освобождаем соединение до начала транзакции бизнес-операции.
+    async with SessionFactory() as session:
+        auth_service = AuthService(UserRepository(session))
+        return await auth_service.authenticate(credentials.credentials)
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]

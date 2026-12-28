@@ -1,4 +1,5 @@
 import asyncio
+from datetime import datetime, timezone
 
 import pytest
 
@@ -96,3 +97,48 @@ async def test_date_filter_and_sort(alice, resource):
     finally:
         for booking in created:
             await alice.post(f"/bookings/{booking['id']}/cancel")
+
+
+async def test_past_confirmed_bookings_do_not_count_towards_limit(
+    alice, resource, test_db
+):
+    await test_db.execute(
+        """
+        INSERT INTO bookings (resource_id, user_id, starts_at, ends_at, status)
+        SELECT $1, users.id, now() - n * interval '1 day',
+               now() - n * interval '1 day' + interval '1 hour', 'confirmed'
+        FROM users CROSS JOIN generate_series(1, 5) AS n
+        WHERE users.username = 'alice'
+        """,
+        resource["id"],
+    )
+    response = await alice.post("/bookings", json=slot(resource["id"]), headers=idem())
+    assert response.status_code == 201
+
+
+async def test_same_interval_in_different_timezones_replays_original(alice, booking_payload):
+    key = idem()
+    created = await alice.post("/bookings", json=booking_payload, headers=key)
+    assert created.status_code == 201
+    utc_payload = dict(booking_payload)
+    for field in ("starts_at", "ends_at"):
+        value = datetime.fromisoformat(booking_payload[field])
+        utc_payload[field] = value.astimezone(timezone.utc).isoformat()
+    repeated = await alice.post("/bookings", json=utc_payload, headers=key)
+    assert repeated.status_code == 201
+    assert repeated.json() == created.json()
+
+
+async def test_malformed_json_and_null_bytes(alice, booking_payload):
+    response = await alice.post(
+        "/bookings",
+        content=b"{",
+        headers={**idem(), "Content-Type": "application/json"},
+    )
+    assert response.status_code == 400
+    assert_error_shape(response.json(), "INVALID_REQUEST")
+
+    payload = {**booking_payload, "comment": "bad\x00text"}
+    response = await alice.post("/bookings", json=payload, headers=idem())
+    assert response.status_code == 422
+    assert_error_shape(response.json(), "VALIDATION_ERROR")

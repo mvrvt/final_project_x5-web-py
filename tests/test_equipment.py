@@ -106,6 +106,7 @@ async def test_invalid_equipment_input(admin, resource):
     path = f"/resources/{resource['id']}/equipment"
     for response in (
         await admin.post("/equipment", json={"name": "  "}),
+        await admin.post("/equipment", json={"name": "A\x00B"}),
         await admin.post("/equipment", json={"name": "A" * 121}),
         await admin.post(path, json={"equipment_id": 0}),
         await admin.post(path, json={}),

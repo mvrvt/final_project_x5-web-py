@@ -3,10 +3,11 @@ from datetime import date, datetime
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.schemas.pagination import Pagination
+from app.schemas.types import DatabaseText
 
 
 class CreateResourceRequest(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: DatabaseText = Field(min_length=1, max_length=120)
     capacity: int = Field(strict=True, ge=1, le=500)
     is_active: bool = Field(default=True, strict=True)
 

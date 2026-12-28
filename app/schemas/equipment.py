@@ -1,11 +1,15 @@
 from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstraints
+
+from app.schemas.types import reject_null_byte
 
 
 class CreateEquipmentRequest(BaseModel):
     name: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=120),
+        AfterValidator(reject_null_byte),
     ]
 
 

@@ -1,9 +1,17 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_serializer
+from pydantic import (
+    AwareDatetime,
+    BaseModel,
+    ConfigDict,
+    Field,
+    field_serializer,
+    field_validator,
+)
 
 from app.schemas.pagination import Pagination
+from app.schemas.types import DatabaseText
 from app.timezone import MSK
 
 BookingStatus = Literal["pending", "confirmed", "cancelled"]
@@ -15,7 +23,15 @@ class CreateBookingRequest(BaseModel):
     resource_id: int = Field(strict=True, ge=1, le=2**63 - 1)
     starts_at: AwareDatetime
     ends_at: AwareDatetime
-    comment: str | None = Field(default=None, max_length=500)
+    comment: DatabaseText | None = Field(default=None, max_length=500)
+
+    @field_validator("starts_at", "ends_at")
+    @classmethod
+    def normalize_time(cls, value: datetime) -> datetime:
+        try:
+            return value.astimezone(MSK)
+        except OverflowError:
+            raise ValueError("Дата вне допустимого диапазона") from None
 
 
 class BookingResponse(BaseModel):

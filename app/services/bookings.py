@@ -23,7 +23,6 @@ from app.schemas.bookings import (
 from app.schemas.pagination import Pagination
 from app.services.calendar import WorkingCalendar
 from app.services.expiration import PENDING_LIFETIME
-from app.timezone import MSK
 
 MAX_ACTIVE_BOOKINGS = 5
 
@@ -91,7 +90,7 @@ class BookingService:
             validate_interval(body)
             await self._check_resource(body.resource_id)
 
-        working, stale = await self.calendar.check(body.starts_at.astimezone(MSK).date())
+        working, stale = await self.calendar.check(body.starts_at.date())
         if not working:
             raise ValidationError(
                 "Бронировать можно только в рабочий день",

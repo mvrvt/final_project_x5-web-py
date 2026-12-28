@@ -1,16 +1,18 @@
 from collections.abc import AsyncIterator
 from typing import Annotated
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import SessionFactory, get_session
 from app.domain_errors import AuthenticationError
 from app.models import User
+from app.repositories.bookings import BookingRepository
 from app.repositories.resources import ResourceRepository
 from app.repositories.users import UserRepository
 from app.services.auth import AuthService
+from app.services.bookings import BookingService
 from app.services.resources import ResourceService
 
 
@@ -50,3 +52,19 @@ def get_resource_service(
 
 
 ResourceServiceDep = Annotated[ResourceService, Depends(get_resource_service)]
+
+
+def get_booking_service(
+    request: Request,
+    user: CurrentUser,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> BookingService:
+    return BookingService(
+        BookingRepository(session),
+        ResourceRepository(session),
+        request.app.state.calendar,
+        user.id,
+    )
+
+
+BookingServiceDep = Annotated[BookingService, Depends(get_booking_service)]

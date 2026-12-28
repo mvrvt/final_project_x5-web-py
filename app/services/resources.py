@@ -1,4 +1,4 @@
-from datetime import date, datetime, time, timedelta, timezone
+from datetime import date, datetime, time, timedelta
 
 from app.domain_errors import ForbiddenError, NotFoundError, ValidationError
 from app.models import Resource, User
@@ -11,8 +11,7 @@ from app.schemas.resources import (
     ResourceList,
     ResourceResponse,
 )
-
-MSK = timezone(timedelta(hours=3))
+from app.timezone import MSK
 
 
 def free_slots(

@@ -1,7 +1,7 @@
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Booking, IdempotencyRecord, User
@@ -30,6 +30,18 @@ class BookingRepository:
 
     async def find_by_id(self, booking_id: int, *, lock: bool = False) -> Booking | None:
         return await self.session.get(Booking, booking_id, with_for_update=lock)
+
+    async def cancel_expired(self, lifetime: timedelta) -> int:
+        statement = (
+            update(Booking)
+            .where(
+                Booking.status == "pending",
+                Booking.created_at <= func.now() - lifetime,
+            )
+            .values(status="cancelled")
+        )
+        result = await self.session.execute(statement)
+        return result.rowcount
 
     async def count_active(self, user_id: int) -> int:
         query = select(func.count()).select_from(Booking).where(

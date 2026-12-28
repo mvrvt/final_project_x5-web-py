@@ -10,6 +10,17 @@ RUN /opt/venv/bin/pip install \
     --no-cache-dir -r requirements.txt
 
 
+FROM builder AS tests
+
+ENV PATH="/opt/venv/bin:$PATH"
+ENV PYTHONDONTWRITEBYTECODE=1
+
+COPY requirements-dev.txt .
+RUN pip install --no-cache-dir -r requirements-dev.txt
+
+COPY . .
+
+
 FROM python:3.12.11-slim-bookworm AS runtime
 
 ENV PATH="/opt/venv/bin:$PATH"

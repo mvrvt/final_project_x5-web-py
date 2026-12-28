@@ -12,6 +12,7 @@ from app.routers.bookings import router as bookings_router
 from app.routers.health import router as health_router
 from app.routers.resources import router as resources_router
 from app.services.calendar import WorkingCalendar
+from app.services.expiration import expiration_worker
 
 
 @asynccontextmanager
@@ -25,7 +26,8 @@ async def lifespan(app: FastAPI):
             timeout=httpx.Timeout(2.0, connect=1.0),
         ) as client:
             app.state.calendar = WorkingCalendar(client)
-            yield
+            async with expiration_worker():
+                yield
 
     finally:
         await engine.dispose()

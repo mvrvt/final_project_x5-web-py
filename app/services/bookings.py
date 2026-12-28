@@ -22,6 +22,7 @@ from app.schemas.bookings import (
 )
 from app.schemas.pagination import Pagination
 from app.services.calendar import WorkingCalendar
+from app.services.expiration import PENDING_LIFETIME
 from app.timezone import MSK
 
 MAX_ACTIVE_BOOKINGS = 5
@@ -192,6 +193,9 @@ class BookingService:
                 raise ConflictError(
                     "Подтвердить можно только ожидающую бронь", code="INVALID_STATE"
                 )
+            # Между двумя проверками фоновой задачи срок уже мог истечь.
+            if booking.created_at + PENDING_LIFETIME <= datetime.now(timezone.utc):
+                raise ConflictError("Срок подтверждения истёк", code="INVALID_STATE")
             booking.status = "confirmed"
             return BookingResponse.model_validate(booking)
 

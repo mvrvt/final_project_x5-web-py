@@ -3,7 +3,7 @@ from datetime import datetime
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.models import Booking, Resource
+from app.models import Booking, Resource, ResourceEquipment
 
 
 class ResourceRepository:
@@ -18,11 +18,22 @@ class ResourceRepository:
         return await self.session.get(Resource, resource_id)
 
     async def list_page(
-        self, is_active: bool | None, limit: int, offset: int
+        self,
+        is_active: bool | None,
+        limit: int,
+        offset: int,
+        *,
+        equipment_id: int | None = None,
     ) -> tuple[list[Resource], int]:
         query = select(Resource)
         if is_active is not None:
             query = query.where(Resource.is_active == is_active)
+
+        if equipment_id is not None:
+            assigned = select(ResourceEquipment.resource_id).where(
+                ResourceEquipment.equipment_id == equipment_id
+            )
+            query = query.where(Resource.id.in_(assigned))
 
         count = select(func.count()).select_from(query.subquery())
         total = await self.session.scalar(count)

@@ -9,10 +9,12 @@ from app.database import SessionFactory, get_session
 from app.domain_errors import AuthenticationError
 from app.models import User
 from app.repositories.bookings import BookingRepository
+from app.repositories.equipment import EquipmentRepository
 from app.repositories.resources import ResourceRepository
 from app.repositories.users import UserRepository
 from app.services.auth import AuthService
 from app.services.bookings import BookingService
+from app.services.equipment import EquipmentService
 from app.services.resources import ResourceService
 
 
@@ -52,6 +54,17 @@ def get_resource_service(
 
 
 ResourceServiceDep = Annotated[ResourceService, Depends(get_resource_service)]
+
+
+def get_equipment_service(
+    user: CurrentUser,
+    resources: ResourceServiceDep,
+    session: Annotated[AsyncSession, Depends(get_session)],
+) -> EquipmentService:
+    return EquipmentService(EquipmentRepository(session), resources, user)
+
+
+EquipmentServiceDep = Annotated[EquipmentService, Depends(get_equipment_service)]
 
 
 def get_booking_service(

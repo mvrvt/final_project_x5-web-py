@@ -9,6 +9,7 @@ from app.database import engine
 from app.error_handlers import register_error_handlers
 from app.routers.auth import router as auth_router
 from app.routers.bookings import router as bookings_router
+from app.routers.equipment import router as equipment_router
 from app.routers.health import router as health_router
 from app.routers.resources import router as resources_router
 from app.services.calendar import WorkingCalendar
@@ -43,4 +44,5 @@ register_error_handlers(app)
 app.include_router(health_router, prefix="/api/v1")
 app.include_router(auth_router, prefix="/api/v1")
 app.include_router(resources_router, prefix="/api/v1")
+app.include_router(equipment_router, prefix="/api/v1")
 app.include_router(bookings_router, prefix="/api/v1")

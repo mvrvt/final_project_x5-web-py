@@ -48,10 +48,17 @@ class ResourceService:
         return ResourceResponse.model_validate(resource)
 
     async def list_resources(
-        self, is_active: bool | None, limit: int, offset: int
+        self,
+        is_active: bool | None,
+        limit: int,
+        offset: int,
+        *,
+        equipment_id: int | None = None,
     ) -> ResourceList:
         limit = min(limit, 100)
-        resources, total = await self.resources.list_page(is_active, limit, offset)
+        resources, total = await self.resources.list_page(
+            is_active, limit, offset, equipment_id=equipment_id
+        )
         return ResourceList(
             data=[ResourceResponse.model_validate(room) for room in resources],
             pagination=Pagination.for_page(total, limit, offset),

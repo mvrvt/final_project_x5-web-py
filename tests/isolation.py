@@ -24,9 +24,18 @@ async def test_db():
         database="booking_test",
     )
     try:
+        # Сохраняем исходный каталог, созданный миграцией.
+        catalog_ids = await connection.fetchval("SELECT array_agg(id) FROM equipment")
         await connection.execute(
-            "TRUNCATE idempotency_records, bookings, resources RESTART IDENTITY"
+            "TRUNCATE idempotency_records, bookings, resource_equipment, resources "
+            "RESTART IDENTITY"
         )
-        yield connection
+        try:
+            yield connection
+        finally:
+            await connection.execute("DELETE FROM resource_equipment")
+            await connection.execute(
+                "DELETE FROM equipment WHERE id <> ALL($1::bigint[])", catalog_ids
+            )
     finally:
         await connection.close()
